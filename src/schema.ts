@@ -57,7 +57,7 @@ export const DESCRIPTIONS: Record<string, string> = {
   "display.showResetLabel": "Show the `resets in` prefix before usage countdowns",
   "display.showModelScopedUsage": "Show the per-model weekly windows (`model_scoped`, e.g. Fable), whether they arrive on stdin or from the external usage snapshot. Set to `false` to render the usage line as if the payload carried none of them",
   "display.usagePace": "Colour usage windows amber or red, marked `▲`, when they are on track to run out before they reset",
-  "display.usageTimeMarker": "Draw a `│` on each usage bar at the share of its window that has passed; a bar filled past the line means usage is ahead of time. Needs the usage bars (`display.usageBarEnabled` on, `display.usageCompact` off)",
+  "display.usageTimeMarker": "Draw a `┃` on each usage bar at the share of its window that has passed; a bar filled past the line means usage is ahead of time. Needs the usage bars (`display.usageBarEnabled` on, `display.usageCompact` off)",
   "display.timeFormat": "How usage-window time is shown: countdown only (`resets in 2h 30m`), wall-clock reset (`resets at 14:30`), both, elapsed window percentage (`53% elapsed`), or elapsed plus wall-clock reset",
   "display.hourCycle": "Hour cycle for wall-clock reset times (`absolute`/`both`/`elapsedAndAbsolute` modes). `auto` defers to the system locale; `h23` forces 24-hour time (`14:30`) regardless of locale",
   "display.showClockSeconds": "Show seconds in wall-clock reset times, e.g. `at 14:30:07`",
@@ -118,12 +118,13 @@ export const DESCRIPTIONS: Record<string, string> = {
   "colors.custom": "Color for the optional custom line",
   "colors.barFilled": "Character used for the filled portion of progress bars",
   "colors.barEmpty": "Character used for the empty portion of progress bars",
+  "colors.usageTrack": "Solid background color of the empty part of usage bars, like `/usage`. `null` (default) keeps `colors.barEmpty`",
 };
 
 // What a key alone doesn't explain. A note shows when any of its words is asked about.
 const NOTES: Array<{ words: string[]; text: string }> = [
   { words: ["config", "file", "override", "claude-hud.json", "directory"], text: "`hud set` writes plugins/claude-hud/config.json in the Claude config dir. If several CLAUDE_CONFIG_DIRs share one plugins/ directory, per-directory settings go in $CLAUDE_CONFIG_DIR/claude-hud.json: same shape, only the keys it changes, layered on top (sections merge key by key; arrays and values replace). `hud set` never writes claude-hud.json." },
-  { words: ["color", "colors", "colour"], text: "Colors take a name (dim, red, green, yellow, magenta, cyan, brightBlue, brightMagenta), a 256-color number (0-255), or hex (#rrggbb). colors.barFilled and colors.barEmpty take one visible character; wide characters such as emoji may misalign bars in some terminals." },
+  { words: ["color", "colors", "colour"], text: "Colors take a name (dim, red, green, yellow, magenta, cyan, brightBlue, brightMagenta), a 256-color number (0-255), or hex (#rrggbb). colors.usageTrack takes the same except dim, or null. colors.barFilled and colors.barEmpty take one visible character; wide characters such as emoji may misalign bars in some terminals." },
   { words: ["usage", "limits", "limit", "rate", "weekly", "external", "snapshot"], text: "Usage shows when Claude Code sends subscriber rate_limits, which is after the first response of a session. API-key, Bedrock and Vertex sessions have none. The 7-day window appears once it passes display.sevenDayThreshold. display.externalUsagePath reads a local JSON file shaped like {\"updated_at\": ISO, \"five_hour\": {\"used_percentage\": 42, \"resets_at\": ISO}, \"seven_day\": {...}, \"balance_label\": \"$12.50\", \"model_scoped\": [{\"display_name\": \"Fable\", \"utilization\": 89, \"resets_at\": ISO}]}; display.externalUsageWritePath writes stdin's limits to such a file. These two name files the HUD reads or writes, so `hud set` refuses them and the user edits config.json for them." },
   { words: ["cost", "spend", "price", "daily", "weekly"], text: "display.showCost is Claude Code's own session cost (list price, or your modelPricing table). Bedrock and Vertex bill through the cloud provider, so their cost is hidden unless display.showRoutedCost is set too. showDailyCost and showWeeklyCost read a small ledger in the HUD's data directory; a session counts from the first render that sees it." },
   { words: ["cache", "prompt"], text: "display.showPromptCache shows a clock time when the prompt cache goes cold (Cache ⏱ until 14:30), by default, because the status line doesn't repaint between turns. With statusLine.refreshInterval set, display.promptCacheFormat: relative shows the time left instead (Cache ⏱ 4m)." },

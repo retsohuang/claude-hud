@@ -154,7 +154,7 @@ test('the memory line keeps its fixed bands under custom usage thresholds', () =
   assert.ok(raw(ctx({ memoryUsage: memory, config: custom })).join('\n').includes(`${BRIGHT_MAGENTA}80%`));
 });
 
-const markedBar = (percent, share, { width = 10, colors } = {}) => quotaBar(percent, width, colors, null, undefined, share);
+const markedBar = (percent, share, { width = 10, colors, track } = {}) => quotaBar(percent, width, colors, null, undefined, share, track);
 
 test('quotaBar without a passed share is unchanged', () => {
   const bar = '\x1b[94m██\x1b[2m░░░░░░░░\x1b[0m';
@@ -163,25 +163,86 @@ test('quotaBar without a passed share is unchanged', () => {
 });
 
 test('quotaBar draws a plain time marker on an empty cell', () => {
-  assert.equal(markedBar(20, 0.7), '\x1b[94m██\x1b[0m\x1b[94m\x1b[2m░░░░░\x1b[0m│\x1b[94m\x1b[2m░░\x1b[0m');
+  assert.equal(markedBar(20, 0.7), '\x1b[94m██\x1b[0m\x1b[94m\x1b[2m░░░░░\x1b[0m┃\x1b[94m\x1b[2m░░\x1b[0m');
 });
 
-test('quotaBar draws the time marker in reverse video in the bar colour on a filled cell', () => {
-  assert.equal(markedBar(80, 0.3), '\x1b[95m███\x1b[0m\x1b[95m\x1b[7m│\x1b[0m\x1b[95m████\x1b[0m\x1b[95m\x1b[2m░░\x1b[0m');
-  assert.ok(markedBar(95, 0.3).includes('\x1b[31m\x1b[7m│\x1b[0m'), 'a critical bar reverses red');
+test('quotaBar draws the time marker over the bar colour on a filled cell', () => {
+  assert.equal(markedBar(80, 0.3), '\x1b[95m███\x1b[0m\x1b[105m┃\x1b[0m\x1b[95m████\x1b[0m\x1b[95m\x1b[2m░░\x1b[0m');
+  assert.ok(markedBar(95, 0.3).includes('\x1b[41m┃\x1b[0m'), 'a critical bar puts red behind the marker');
+  for (const [usage, foreground, background] of [
+    ['cyan', '\x1b[36m', '\x1b[46m'],
+    [141, '\x1b[38;5;141m', '\x1b[48;5;141m'],
+    ['#336699', '\x1b[38;2;51;102;153m', '\x1b[48;2;51;102;153m'],
+  ]) {
+    assert.equal(
+      markedBar(50, 0.2, { width: 4, colors: { usage } }),
+      `${background}┃\x1b[0m${foreground}█\x1b[0m${foreground}\x1b[2m░░\x1b[0m`,
+    );
+  }
+});
+
+test('quotaBar keeps the reverse-video marker for a bar colour with no background form', () => {
+  assert.equal(
+    markedBar(50, 0.2, { width: 4, colors: { usage: 'dim' } }),
+    '\x1b[2m\x1b[7m┃\x1b[0m\x1b[2m█\x1b[0m\x1b[2m\x1b[2m░░\x1b[0m',
+  );
+});
+
+test('quotaBar paints empty cells as spaces on the usage track', () => {
+  for (const [track, background] of [
+    ['#d7d7ff', '\x1b[48;2;215;215;255m'],
+    [189, '\x1b[48;5;189m'],
+    ['cyan', '\x1b[46m'],
+    ['brightBlue', '\x1b[104m'],
+  ]) {
+    assert.equal(markedBar(20, null, { track }), `\x1b[94m██\x1b[0m${background}        \x1b[0m`);
+  }
+  assert.equal(markedBar(0, null, { width: 4, track: 189 }), '\x1b[48;5;189m    \x1b[0m');
+  assert.equal(markedBar(100, null, { width: 4, track: 189 }), '\x1b[31m████\x1b[0m');
+});
+
+test('quotaBar draws the time marker on the usage track', () => {
+  assert.equal(
+    markedBar(20, 0.7, { track: 189 }),
+    '\x1b[94m██\x1b[0m\x1b[48;5;189m     \x1b[0m\x1b[48;5;189m┃\x1b[0m\x1b[48;5;189m  \x1b[0m',
+  );
+  assert.equal(markedBar(50, 0.2, { width: 4, track: 189 }), '\x1b[104m┃\x1b[0m\x1b[94m█\x1b[0m\x1b[48;5;189m  \x1b[0m');
+});
+
+test('quotaBar keeps its width on the usage track with a double-width empty character', () => {
+  const colors = { barFilled: '🟩', barEmpty: '⬜' };
+  assert.equal(markedBar(50, null, { width: 4, colors, track: 189 }), '\x1b[94m🟩🟩\x1b[0m\x1b[48;5;189m    \x1b[0m');
+  assert.equal(
+    markedBar(50, 0.7, { width: 4, colors, track: 189 }),
+    '\x1b[94m🟩🟩\x1b[0m\x1b[48;5;189m┃ \x1b[0m\x1b[48;5;189m  \x1b[0m',
+  );
+});
+
+test('the usage track leaves the memory and context bars alone', () => {
+  const memoryUsage = { usedBytes: 8e9, totalBytes: 10e9, usedPercent: 80 };
+  const render = (usageTrack) => raw(ctx({
+    memoryUsage,
+    usageData: usage(),
+    config: { lineLayout: 'expanded', display: { showMemoryUsage: true }, colors: { usageTrack } },
+  }));
+  const [, row, memoryRow] = render(null);
+  const [, trackedRow, trackedMemoryRow] = render(189);
+  assert.equal(trackedMemoryRow, memoryRow);
+  assert.equal(trackedRow.split('Usage')[0], row.split('Usage')[0]);
+  assert.ok(trackedRow.includes('\x1b[48;5;189m       \x1b[0m'), JSON.stringify(trackedRow));
 });
 
 test('quotaBar keeps the time marker and the width at both ends of the bar', () => {
-  assert.equal(plain(markedBar(0, 0.001)), '│░░░░░░░░░');
-  assert.equal(plain(markedBar(95, 0.999)), '█████████│');
-  assert.equal(plain(markedBar(95, 1)), '█████████│');
-  assert.equal(plain(markedBar(20, 0.25, { width: 4 })), '█│░░');
-  assert.equal(plain(markedBar(93, 0.86, { width: 6 })), '█████│');
+  assert.equal(plain(markedBar(0, 0.001)), '┃░░░░░░░░░');
+  assert.equal(plain(markedBar(95, 0.999)), '█████████┃');
+  assert.equal(plain(markedBar(95, 1)), '█████████┃');
+  assert.equal(plain(markedBar(20, 0.25, { width: 4 })), '█┃░░');
+  assert.equal(plain(markedBar(93, 0.86, { width: 6 })), '█████┃');
   assert.equal(plain(markedBar(50, 0.5, { width: 0 })), '');
 });
 
 test('quotaBar keeps custom bar characters around the time marker', () => {
-  assert.equal(plain(markedBar(50, 0.2, { colors: { barFilled: '■', barEmpty: '·' } })), '■■│■■·····');
+  assert.equal(plain(markedBar(50, 0.2, { colors: { barFilled: '■', barEmpty: '·' } })), '■■┃■■·····');
 });
 
 test('quotaBar keeps its width when the time marker replaces a double-width character', () => {

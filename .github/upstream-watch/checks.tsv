@@ -1,1 +1,2 @@
 Time marker on the usage bars	src/config.ts	usageTimeMarker	feat(usage): mark the passed time on the usage bars
+Solid track on the usage bars	src/config.ts	usageTrack	feat(usage): draw the usage bars like /usage

@@ -45,7 +45,7 @@ function formatWindow(f: Frame, layout: Layout, w: UsageWindow, align: LabelAlig
       ? `${reset} / ${w.durationLabel ?? w.label}`
       : resetText;
     const passedShare = display?.usageTimeMarker === true ? getPassedShare(w.resetAt, w.windowMs, f.now) : null;
-    const body = `${quotaBar(w.percent ?? 0, f.barWidth, colors, w.pace, thresholds, passedShare)} ${percent}${barReset ? ` (${barReset})` : ''}`;
+    const body = `${quotaBar(w.percent ?? 0, f.barWidth, colors, w.pace, thresholds, passedShare, colors?.usageTrack)} ${percent}${barReset ? ` (${barReset})` : ''}`;
     return w.forceLabel ? `${styledLabel} ${body}` : body;
   }
   return `${styledLabel} ${percent}${resetText ? ` (${resetText})` : ''}`;

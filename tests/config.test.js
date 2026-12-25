@@ -6,6 +6,8 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import {
   loadConfig as load,
   mergeConfig,
+  checkValue,
+  configKey,
   DEFAULT_CONFIG,
   DEFAULT_ELEMENT_ORDER,
   DEFAULT_MERGE_GROUPS,
@@ -243,6 +245,19 @@ test('colors accept named presets, 0-255 indices, and #rrggbb', () => {
   for (const value of rejected) {
     assert.equal(mergeConfig({ colors: { gitBranch: value } }).colors.gitBranch, DEFAULT_CONFIG.colors.gitBranch);
   }
+});
+
+test('colors.usageTrack takes a colour with a background form, or null', () => {
+  assert.equal(mergeConfig({}).colors.usageTrack, null);
+  for (const value of ['red', 'brightBlue', 0, 255, '#d7d7ff', null]) {
+    assert.equal(mergeConfig({ colors: { usageTrack: value } }).colors.usageTrack, value);
+    assert.equal(checkValue('colors.usageTrack', value), null);
+  }
+  for (const value of ['dim', 'not-a-color', 256, '#fff', true]) {
+    assert.equal(mergeConfig({ colors: { usageTrack: value } }).colors.usageTrack, null, String(value));
+    assert.match(checkValue('colors.usageTrack', value), /^colors\.usageTrack must be /);
+  }
+  assert.doesNotMatch(configKey('colors.usageTrack').accepts, /dim/);
 });
 
 test('bar characters must be exactly one visible grapheme', () => {

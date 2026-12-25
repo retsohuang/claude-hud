@@ -101,6 +101,7 @@ export interface HudColorOverrides {
   custom: HudColorValue;
   barFilled: string;
   barEmpty: string;
+  usageTrack: HudColorValue | null;
 }
 
 // sessionTokens, cost and compactions are left out so they keep their built-in place (the tokens
@@ -347,6 +348,7 @@ export const DEFAULT_CONFIG: HudConfig = {
     custom: 208,
     barFilled: '█',
     barEmpty: '░',
+    usageTrack: null,
   },
 };
 
@@ -415,6 +417,11 @@ const color = rule(`${list(COLOR_NAMES)}, a 256-color number 0-255, or "#rrggbb"
     : fallback
 ));
 
+const trackColor = rule(
+  `${list(COLOR_NAMES.filter(name => name !== 'dim'))}, a 256-color number 0-255, "#rrggbb", or null`,
+  (value) => (value === 'dim' ? null : color(value, null)),
+);
+
 // Exactly one visible grapheme: no controls, format, variation, separator, or unassigned code points.
 const INVISIBLE_CODEPOINT = /[\p{Cc}\p{Cf}\p{Variation_Selector}\p{Zl}\p{Zp}\p{Cn}]/u;
 const barChar = rule('one visible character', (value, fallback) => {
@@ -477,6 +484,7 @@ const RULES: Record<string, Rule> = {
   'display.autoCompactWindow': rule('a positive whole number, or null', (value) => (Number.isInteger(value) && (value as number) > 0 ? value : null)),
   'colors.barFilled': barChar,
   'colors.barEmpty': barChar,
+  'colors.usageTrack': trackColor,
   'colors.*': color,
 };
 

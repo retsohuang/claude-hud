@@ -287,6 +287,7 @@ add('usageTimeMarker/resetFullWindowAway', {
   stdin: withRateLimits({ resets_at: NOW + 5 * 3_600 }, { used_percentage: 93, resets_at: NOW + 7 * 86_400 }),
   config: MARKER,
 });
+add('usageTimeMarker/usageTrack', { stdin: marked, config: { ...MARKER, colors: { usageTrack: '#d7d7ff' } } });
 add('usageTimeMarker/limitReached', { stdin: stdin.limitReached, config: MARKER });
 add('usageTimeMarker/usageBarEnabled=false', { stdin: marked, config: { display: { ...MARKER.display, usageBarEnabled: false } } });
 add('usageTimeMarker/usageCompact', { stdin: marked, config: { display: { ...MARKER.display, usageCompact: true } } });

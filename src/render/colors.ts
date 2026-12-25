@@ -38,7 +38,7 @@ function hexToAnsi(hex: string): string {
  * Resolve a color value to an ANSI escape sequence.
  * Accepts named presets, 256-color indices (0-255), or hex strings (#rrggbb).
  */
-function resolveAnsi(value: HudColorValue | undefined, fallback: string): string {
+function resolveAnsi(value: HudColorValue | null | undefined, fallback: string): string {
   if (value === undefined || value === null) {
     return fallback;
   }
@@ -49,6 +49,12 @@ function resolveAnsi(value: HudColorValue | undefined, fallback: string): string
     return hexToAnsi(value);
   }
   return ANSI_BY_NAME[value as HudColorName] ?? fallback;
+}
+
+/** The background form of a foreground SGR colour (30-37, 90-97 or 38;…), or null for one without, such as dim. */
+function toBackground(color: string): string | null {
+  const [, code, rest] = /^\x1b\[(3[0-8]|9[0-7])([;m].*)$/.exec(color) ?? [];
+  return code ? `\x1b[${Number(code) + 10}${rest}` : null;
 }
 
 function colorize(text: string, color: string): string {
@@ -193,6 +199,7 @@ export function quotaBar(
   pace: UsagePace | null = null,
   thresholds?: QuotaThresholds,
   passedShare: number | null = null,
+  track: HudColorValue | null = null,
 ): string {
   const safeWidth = Number.isFinite(width) ? Math.max(0, Math.round(width)) : 0;
   const safePercent = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 0;
@@ -201,20 +208,26 @@ export function quotaBar(
   const color = getQuotaColor(safePercent, colors, pace, thresholds);
   const filledChar = colors?.barFilled ?? '█';
   const emptyChar = colors?.barEmpty ?? '░';
+  const trackBackground = toBackground(resolveAnsi(track, ''));
+  const [emptyCell, emptyStyle] = trackBackground
+    ? [' '.repeat(textWidth(emptyChar)), trackBackground]
+    : [emptyChar, color + DIM];
+  const cells = (from: number, to: number): string => {
+    const filledCells = Math.max(0, Math.min(to, filled) - from);
+    const emptyCells = to - from - filledCells;
+    return (filledCells > 0 ? colorize(filledChar.repeat(filledCells), color) : '')
+      + (emptyCells > 0 ? colorize(emptyCell.repeat(emptyCells), emptyStyle) : '');
+  };
   if (passedShare !== null && safeWidth > 0) {
     const markerCell = Math.min(safeWidth - 1, Math.floor(passedShare * safeWidth));
-    const cells = (from: number, to: number): string => {
-      const filledCells = Math.max(0, Math.min(to, filled) - from);
-      const emptyCells = to - from - filledCells;
-      return (filledCells > 0 ? colorize(filledChar.repeat(filledCells), color) : '')
-        + (emptyCells > 0 ? colorize(emptyChar.repeat(emptyCells), color + DIM) : '');
-    };
     const onFilled = markerCell < filled;
-    const padding = Math.max(0, textWidth(onFilled ? filledChar : emptyChar) - textWidth('│'));
-    const markerText = `│${' '.repeat(padding)}`;
-    const marker = onFilled ? colorize(markerText, color + REVERSE) : markerText;
+    const padding = Math.max(0, textWidth(onFilled ? filledChar : emptyChar) - textWidth('┃'));
+    const markerText = `┃${' '.repeat(padding)}`;
+    const markerStyle = onFilled ? toBackground(color) ?? color + REVERSE : trackBackground;
+    const marker = markerStyle ? colorize(markerText, markerStyle) : markerText;
     return cells(0, markerCell) + marker + cells(markerCell + 1, safeWidth);
   }
+  if (trackBackground) return cells(0, safeWidth);
   return `${color}${filledChar.repeat(filled)}${DIM}${emptyChar.repeat(empty)}${RESET}`;
 }
 
