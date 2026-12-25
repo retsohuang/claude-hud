@@ -11,7 +11,13 @@ A Claude Code plugin that shows what's happening: context usage, rate limits, ac
 
 ## About this fork
 
-This is a fork of [jarrodwatts/claude-hud](https://github.com/jarrodwatts/claude-hud). It carries no feature of its own yet; each one it gains is listed here and in `.github/upstream-watch/checks.tsv`.
+This is a fork of [jarrodwatts/claude-hud](https://github.com/jarrodwatts/claude-hud). Each feature it adds is listed here and in `.github/upstream-watch/checks.tsv`:
+
+- **Time marker on the usage bars** (`display.usageTimeMarker`, off by default): a `│` on each usage bar at the share of its window that has passed. Usage that reaches past the line is ahead of time; usage that stops before it is behind.
+
+  ```
+  5h ██│░░░░░░░ 20%   Weekly ████████│░ 93%
+  ```
 
 Fork versions are `<upstream version>-retso.<n>`. A new upstream version arrives only through an Upstream sync: `/claude-hud-upstream-sync` merges upstream's newest `Release vX.Y.Z` commit into `main`. The Upstream Watch workflow checks for one every Monday and fails its run when there is one, with a test-merge report. The fork sends no pull request upstream. The rest of this file, including the install commands, is upstream's.
 
