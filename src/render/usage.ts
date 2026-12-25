@@ -1,7 +1,7 @@
 import type { MessageKey } from '../i18n/types.ts';
 import { t } from '../i18n/index.ts';
 import { isLimitReached } from '../types.ts';
-import { FIVE_HOUR_WINDOW_MS, SEVEN_DAY_WINDOW_MS, resolveUsagePaces, type UsagePace } from '../usage-pace.ts';
+import { FIVE_HOUR_WINDOW_MS, SEVEN_DAY_WINDOW_MS, getPassedShare, resolveUsagePaces, type UsagePace } from '../usage-pace.ts';
 import type { Frame, Layout } from './frame.ts';
 import { critical, formatQuotaPercent, label, quotaBar, quotaThresholds } from './colors.ts';
 import { barLabel, type LabelAlign } from './labels.ts';
@@ -44,7 +44,8 @@ function formatWindow(f: Frame, layout: Layout, w: UsageWindow, align: LabelAlig
     const barReset = layout === 'compact' && timeFormat === 'relative' && reset
       ? `${reset} / ${w.durationLabel ?? w.label}`
       : resetText;
-    const body = `${quotaBar(w.percent ?? 0, f.barWidth, colors, w.pace, thresholds)} ${percent}${barReset ? ` (${barReset})` : ''}`;
+    const passedShare = display?.usageTimeMarker === true ? getPassedShare(w.resetAt, w.windowMs, f.now) : null;
+    const body = `${quotaBar(w.percent ?? 0, f.barWidth, colors, w.pace, thresholds, passedShare)} ${percent}${barReset ? ` (${barReset})` : ''}`;
     return w.forceLabel ? `${styledLabel} ${body}` : body;
   }
   return `${styledLabel} ${percent}${resetText ? ` (${resetText})` : ''}`;

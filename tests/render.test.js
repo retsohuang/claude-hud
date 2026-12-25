@@ -8,6 +8,7 @@ import { renderLines } from '../src/render/index.ts';
 import { mergeConfig } from '../src/config.ts';
 import { setLanguage } from '../src/i18n/index.ts';
 import { textWidth } from '../src/render/ansi.ts';
+import { quotaBar } from '../src/render/colors.ts';
 
 const NOW = new Date(2026, 9, 1, 12, 0).getTime();
 const SECOND = 1000;
@@ -151,6 +152,53 @@ test('the memory line keeps its fixed bands under custom usage thresholds', () =
   assert.ok(raw(ctx({ memoryUsage: memory, config: base })).join('\n').includes(`${BRIGHT_MAGENTA}80%`));
   const custom = { ...base, display: { ...base.display, usageWarningThreshold: 85, usageCriticalThreshold: 95 } };
   assert.ok(raw(ctx({ memoryUsage: memory, config: custom })).join('\n').includes(`${BRIGHT_MAGENTA}80%`));
+});
+
+const markedBar = (percent, share, { width = 10, colors } = {}) => quotaBar(percent, width, colors, null, undefined, share);
+
+test('quotaBar without a passed share is unchanged', () => {
+  const bar = '\x1b[94m██\x1b[2m░░░░░░░░\x1b[0m';
+  assert.equal(quotaBar(20, 10), bar);
+  assert.equal(markedBar(20, null), bar);
+});
+
+test('quotaBar draws a plain time marker on an empty cell', () => {
+  assert.equal(markedBar(20, 0.7), '\x1b[94m██\x1b[0m\x1b[94m\x1b[2m░░░░░\x1b[0m│\x1b[94m\x1b[2m░░\x1b[0m');
+});
+
+test('quotaBar draws the time marker in reverse video in the bar colour on a filled cell', () => {
+  assert.equal(markedBar(80, 0.3), '\x1b[95m███\x1b[0m\x1b[95m\x1b[7m│\x1b[0m\x1b[95m████\x1b[0m\x1b[95m\x1b[2m░░\x1b[0m');
+  assert.ok(markedBar(95, 0.3).includes('\x1b[31m\x1b[7m│\x1b[0m'), 'a critical bar reverses red');
+});
+
+test('quotaBar keeps the time marker and the width at both ends of the bar', () => {
+  assert.equal(plain(markedBar(0, 0.001)), '│░░░░░░░░░');
+  assert.equal(plain(markedBar(95, 0.999)), '█████████│');
+  assert.equal(plain(markedBar(95, 1)), '█████████│');
+  assert.equal(plain(markedBar(20, 0.25, { width: 4 })), '█│░░');
+  assert.equal(plain(markedBar(93, 0.86, { width: 6 })), '█████│');
+  assert.equal(plain(markedBar(50, 0.5, { width: 0 })), '');
+});
+
+test('quotaBar keeps custom bar characters around the time marker', () => {
+  assert.equal(plain(markedBar(50, 0.2, { colors: { barFilled: '■', barEmpty: '·' } })), '■■│■■·····');
+});
+
+test('quotaBar keeps its width when the time marker replaces a double-width character', () => {
+  const colors = { barFilled: '🟩', barEmpty: '⬜' };
+  for (const share of [0.2, 0.7]) {
+    assert.equal(textWidth(plain(markedBar(50, share, { colors }))), textWidth(plain(markedBar(50, null, { colors }))));
+  }
+});
+
+test('the memory bar and the context bar have no time marker', () => {
+  const memoryUsage = { usedBytes: 8e9, totalBytes: 10e9, usedPercent: 80 };
+  const render = (usageTimeMarker) => raw(ctx({
+    memoryUsage,
+    config: { lineLayout: 'expanded', display: { showMemoryUsage: true, usageTimeMarker } },
+  }));
+  assert.match(render(true).map(plain).join('\n'), /█████░░░░░ 45%[^]*████████░░ /);
+  assert.deepEqual(render(true), render(false));
 });
 
 test('weekly-only usage keeps its label in both layouts', () => {

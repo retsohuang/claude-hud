@@ -1,5 +1,7 @@
 // Golden cases: each renders `node hud.mjs` end to end. Placeholders
 // <PROJECT>, <TRANSCRIPT>, and <HOME> are filled in by golden.test.js.
+import { fileURLToPath } from 'node:url';
+
 export const NOW_MS = Date.parse('2026-10-01T12:00:00.000Z');
 const NOW = NOW_MS / 1000;
 
@@ -262,5 +264,31 @@ add('compact/timeFormat=elapsed+text', {
   stdin: stdin.limitReached,
   config: { lineLayout: 'compact', display: { timeFormat: 'elapsed', usageBarEnabled: false } },
 });
+
+const MARKER = { display: { usageTimeMarker: true } };
+const externalUsagePath = fileURLToPath(new URL('./external-usage.json', import.meta.url));
+const withRateLimits = (five_hour, seven_day) => merge(typical, { rate_limits: { five_hour, seven_day } });
+const marked = withRateLimits(
+  { used_percentage: 20, resets_at: NOW + 13_500 },
+  { used_percentage: 93, resets_at: NOW + 84_720 },
+);
+for (const lineLayout of ['expanded', 'compact']) {
+  add(`usageTimeMarker/${lineLayout}`, { stdin: marked, config: { ...MARKER, lineLayout } });
+  add(`usageTimeMarker/${lineLayout}+modelWindows`, {
+    stdin: marked,
+    config: { lineLayout, display: { ...MARKER.display, externalUsagePath } },
+  });
+}
+for (const columns of [80, 50]) add(`usageTimeMarker/expanded@${columns}`, { stdin: marked, config: MARKER, columns });
+add('usageTimeMarker/resetMissing', { stdin: withRateLimits({ resets_at: undefined }, marked.rate_limits.seven_day), config: MARKER });
+add('usageTimeMarker/resetPast', { stdin: withRateLimits({ resets_at: NOW - 60 }, marked.rate_limits.seven_day), config: MARKER });
+add('usageTimeMarker/resetInvalid', { stdin: withRateLimits({ resets_at: 'soon' }, marked.rate_limits.seven_day), config: MARKER });
+add('usageTimeMarker/resetFullWindowAway', {
+  stdin: withRateLimits({ resets_at: NOW + 5 * 3_600 }, { used_percentage: 93, resets_at: NOW + 7 * 86_400 }),
+  config: MARKER,
+});
+add('usageTimeMarker/limitReached', { stdin: stdin.limitReached, config: MARKER });
+add('usageTimeMarker/usageBarEnabled=false', { stdin: marked, config: { display: { ...MARKER.display, usageBarEnabled: false } } });
+add('usageTimeMarker/usageCompact', { stdin: marked, config: { display: { ...MARKER.display, usageCompact: true } } });
 
 export default cases;

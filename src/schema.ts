@@ -57,6 +57,7 @@ export const DESCRIPTIONS: Record<string, string> = {
   "display.showResetLabel": "Show the `resets in` prefix before usage countdowns",
   "display.showModelScopedUsage": "Show the per-model weekly windows (`model_scoped`, e.g. Fable), whether they arrive on stdin or from the external usage snapshot. Set to `false` to render the usage line as if the payload carried none of them",
   "display.usagePace": "Colour usage windows amber or red, marked `▲`, when they are on track to run out before they reset",
+  "display.usageTimeMarker": "Draw a `│` on each usage bar at the share of its window that has passed; a bar filled past the line means usage is ahead of time. Needs the usage bars (`display.usageBarEnabled` on, `display.usageCompact` off)",
   "display.timeFormat": "How usage-window time is shown: countdown only (`resets in 2h 30m`), wall-clock reset (`resets at 14:30`), both, elapsed window percentage (`53% elapsed`), or elapsed plus wall-clock reset",
   "display.hourCycle": "Hour cycle for wall-clock reset times (`absolute`/`both`/`elapsedAndAbsolute` modes). `auto` defers to the system locale; `h23` forces 24-hour time (`14:30`) regardless of locale",
   "display.showClockSeconds": "Show seconds in wall-clock reset times, e.g. `at 14:30:07`",

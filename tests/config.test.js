@@ -88,6 +88,14 @@ test('boolean options accept only booleans', () => {
   }
 });
 
+test('usageTimeMarker is off by default and stays off for a non-boolean value', () => {
+  assert.equal(mergeConfig({}).display.usageTimeMarker, false);
+  assert.equal(mergeConfig({ display: { usageTimeMarker: true } }).display.usageTimeMarker, true);
+  for (const value of ['true', 1, null]) {
+    assert.equal(mergeConfig({ display: { usageTimeMarker: value } }).display.usageTimeMarker, false);
+  }
+});
+
 test('enum options accept only their listed values', () => {
   const enums = {
     language: ['en', 'zh', 'zh-Hans', 'zh-Hant', 'zh-TW', 'pt-BR'],

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getUsagePace } from '../src/usage-pace.ts';
+import { getPassedShare, getUsagePace } from '../src/usage-pace.ts';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -58,4 +58,19 @@ test('getUsagePace returns null for a reset time a full window or more away', ()
   // No time has elapsed (or the reset is beyond one window), so no rate exists.
   assert.equal(getUsagePace(60, new Date(NOW + FIVE_HOURS), FIVE_HOURS, NOW), null);
   assert.equal(getUsagePace(60, new Date(NOW + 2 * FIVE_HOURS), FIVE_HOURS, NOW), null);
+});
+
+test('getPassedShare returns the share of the window that has passed', () => {
+  assert.equal(getPassedShare(resetAfter(FIVE_HOURS, 1.25 * HOUR), FIVE_HOURS, NOW), 0.25);
+  assert.equal(getPassedShare(resetAfter(FIVE_HOURS, 0.5 * HOUR), FIVE_HOURS, NOW), 0.1);
+  assert.equal(getPassedShare(resetAfter(SEVEN_DAYS, 3.5 * DAY), SEVEN_DAYS, NOW), 0.5);
+});
+
+test('getPassedShare returns null without a reset time inside the window', () => {
+  assert.equal(getPassedShare(null, FIVE_HOURS, NOW), null);
+  assert.equal(getPassedShare(new Date(Number.NaN), FIVE_HOURS, NOW), null);
+  assert.equal(getPassedShare(new Date(NOW), FIVE_HOURS, NOW), null);
+  assert.equal(getPassedShare(new Date(NOW - 1000), FIVE_HOURS, NOW), null);
+  assert.equal(getPassedShare(new Date(NOW + FIVE_HOURS), FIVE_HOURS, NOW), null);
+  assert.equal(getPassedShare(new Date(NOW + 2 * FIVE_HOURS), FIVE_HOURS, NOW), null);
 });

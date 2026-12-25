@@ -50,6 +50,14 @@ export function getUsagePace(
   return 'normal';
 }
 
+export function getPassedShare(resetAt: Date | null, windowMs: number, now: number): number | null {
+  const remainingMs = resetAt ? resetAt.getTime() - now : NaN;
+  if (!(remainingMs > 0 && remainingMs < windowMs)) {
+    return null;
+  }
+  return (windowMs - remainingMs) / windowMs;
+}
+
 /** True when pace should draw attention (amber or red). */
 export function isPaceAlert(pace: UsagePace | null): boolean {
   return pace === 'warning' || pace === 'critical';

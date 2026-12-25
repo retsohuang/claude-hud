@@ -1,9 +1,11 @@
 import type { HudColorName, HudColorValue, HudColorOverrides, UsageValueMode } from '../config.ts';
 import { isPaceAlert, type UsagePace } from '../usage-pace.ts';
+import { textWidth } from './ansi.ts';
 
 export const RESET = '\x1b[0m';
 
 const DIM = '\x1b[2m';
+const REVERSE = '\x1b[7m';
 const RED = '\x1b[31m';
 const GREEN = '\x1b[32m';
 const YELLOW = '\x1b[33m';
@@ -190,6 +192,7 @@ export function quotaBar(
   colors?: Partial<HudColorOverrides>,
   pace: UsagePace | null = null,
   thresholds?: QuotaThresholds,
+  passedShare: number | null = null,
 ): string {
   const safeWidth = Number.isFinite(width) ? Math.max(0, Math.round(width)) : 0;
   const safePercent = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 0;
@@ -198,6 +201,20 @@ export function quotaBar(
   const color = getQuotaColor(safePercent, colors, pace, thresholds);
   const filledChar = colors?.barFilled ?? '█';
   const emptyChar = colors?.barEmpty ?? '░';
+  if (passedShare !== null && safeWidth > 0) {
+    const markerCell = Math.min(safeWidth - 1, Math.floor(passedShare * safeWidth));
+    const cells = (from: number, to: number): string => {
+      const filledCells = Math.max(0, Math.min(to, filled) - from);
+      const emptyCells = to - from - filledCells;
+      return (filledCells > 0 ? colorize(filledChar.repeat(filledCells), color) : '')
+        + (emptyCells > 0 ? colorize(emptyChar.repeat(emptyCells), color + DIM) : '');
+    };
+    const onFilled = markerCell < filled;
+    const padding = Math.max(0, textWidth(onFilled ? filledChar : emptyChar) - textWidth('│'));
+    const markerText = `│${' '.repeat(padding)}`;
+    const marker = onFilled ? colorize(markerText, color + REVERSE) : markerText;
+    return cells(0, markerCell) + marker + cells(markerCell + 1, safeWidth);
+  }
   return `${color}${filledChar.repeat(filled)}${DIM}${emptyChar.repeat(empty)}${RESET}`;
 }
 
