@@ -19,7 +19,7 @@ This is a fork of [jarrodwatts/claude-hud](https://github.com/jarrodwatts/claude
   5h ██│░░░░░░░ 20%   Weekly ████████│░ 93%
   ```
 
-Fork versions are `<upstream version>-retso.<n>`. A new upstream version arrives only through an Upstream sync: `/claude-hud-upstream-sync` merges upstream's newest `Release vX.Y.Z` commit into `main`. The Upstream Watch workflow checks for one every Monday and fails its run when there is one, with a test-merge report. The fork sends no pull request upstream. The rest of this file, including the install commands, is upstream's.
+Fork versions are `<upstream version>-retso.<n>`. A new upstream version arrives only through an Upstream sync: `/claude-hud-upstream-sync` merges upstream's newest `Release vX.Y.Z` commit into `main`. The Upstream Watch workflow checks for one every Monday and fails its run when there is one, with a test-merge report. `/claude-hud-fork-release` releases what is on `main`: it commits and tags the next fork version, pushes it, and updates the plugin on the machine, asking before the push and before the install. The fork sends no pull request upstream. The rest of this file, including the install commands, is upstream's.
 
 ## Install
 
