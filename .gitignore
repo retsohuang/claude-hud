@@ -57,3 +57,6 @@ temp/
 # Lock files (keep package-lock.json for npm)
 yarn.lock
 bun.lock
+
+# Spec-driven development notes, kept on this machine
+sdd/
