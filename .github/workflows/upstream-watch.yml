@@ -1,0 +1,56 @@
+name: Upstream Watch
+
+on:
+  schedule:
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    env:
+      UPSTREAM_REPO: jarrodwatts/claude-hud
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+
+      - name: Fetch upstream main
+        run: git fetch --no-tags "https://github.com/${UPSTREAM_REPO}.git" '+refs/heads/main:refs/remotes/upstream/main'
+
+      - name: Resolve upstream's newest release
+        id: latest
+        run: |
+          read -r commit version < <(.github/upstream-watch/latest-release.sh upstream/main)
+          [ -n "$commit" ] && [ -n "$version" ]
+          fork=$(jq -r .version package.json)
+          base="${fork%-retso.*}"
+          newest=$(printf '%s\n%s\n' "$version" "$base" | sort -V | tail -n 1)
+          if [ "$version" = "$base" ] || [ "$newest" != "$version" ]; then
+            echo "no newer release (upstream v$version, fork v$fork)"
+            echo "newer=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "newer=true" >> "$GITHUB_OUTPUT"
+
+      - name: Test merge and report through a failed run
+        if: steps.latest.outputs.newer == 'true'
+        env:
+          COMMIT: ${{ steps.latest.outputs.commit }}
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          .github/upstream-watch/watch.sh --commit "$COMMIT" > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          result=$(sed -n 's/^\*\*Result:\*\* //p' report.md | head -n 1)
+          echo "Upstream v$VERSION: $result"
+          exit 1
