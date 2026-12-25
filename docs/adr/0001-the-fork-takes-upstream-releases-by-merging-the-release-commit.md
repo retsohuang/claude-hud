@@ -1,0 +1,3 @@
+# The fork takes upstream releases by merging the release commit
+
+Upstream has not tagged a release since v0.15.0; each release is a `Release vX.Y.Z` commit on its `main`. The fork merges the newest of those commits into its own `main` instead of rebasing onto it, so `main` is never force-pushed and every `-retso.N` version stays in its history. The commits after a release commit are left out, because upstream has not released them. The cost is that the sync depends on upstream keeping that subject line, so the Upstream Watch fails when it finds no release commit or when the commit's `package.json` has another version.
