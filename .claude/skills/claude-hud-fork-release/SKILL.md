@@ -10,7 +10,7 @@ description: >-
   finished HUD work is released and installed and wants it to be; when an Upstream sync has
   just finished and he wants it out; and when the `fork-release` sdd Stage at finish.after
   calls it. Not for taking upstream's releases into the fork: that is
-  /claude-hud-upstream-sync.
+  /upstream-sync.
 ---
 
 # claude-hud-fork-release
@@ -44,7 +44,7 @@ git status --short                      # empty
 git branch --show-current               # main
 git fetch --tags origin main
 git rev-list --count main..origin/main  # 0: local main is not behind origin/main
-.github/upstream-watch/validate.sh      # exits 0
+fork-kit validate                       # exits 0
 ```
 
 A wrong `origin` means this is not the fork, so a release would tag the wrong history. Local

@@ -1,0 +1,27 @@
+upstream = "jarrodwatts/claude-hud"
+branch = "main"
+release = "commit"
+version-files = [
+  "package.json",
+  "package-lock.json",
+  ".claude-plugin/plugin.json",
+  ".claude-plugin/marketplace.json",
+]
+validate = "npm ci --ignore-scripts --no-audit --no-fund && npm run typecheck && npm test && node verify/run.mjs corpus escape arch"
+release-skill = "claude-hud-fork-release"
+
+[[generated]]
+files = ["tests/golden/expected.txt"]
+command = "npm run test:update-snapshots"
+
+[[feature]]
+name = "Time marker on the usage bars"
+file = "src/config.ts"
+pattern = "usageTimeMarker"
+commits = ["feat(usage): mark the passed time on the usage bars"]
+
+[[feature]]
+name = "Solid track on the usage bars"
+file = "src/config.ts"
+pattern = "usageTrack"
+commits = ["feat(usage): draw the usage bars like /usage"]
